@@ -7,6 +7,17 @@ class PackageNameNotSet(Exception):
     pass
 
 
+LAUNCH_FAILED_HINT = (
+    "\nCould not launch the game automatically. Start the game manually on the device."
+)
+
+
+def with_launch_hint(result: core.CommandResult) -> core.CommandResult:
+    if LAUNCH_FAILED_HINT.strip() in result.result:
+        return result
+    return core.CommandResult(result.result + LAUNCH_FAILED_HINT, result.exit_code)
+
+
 class RootHandler:
     def __init__(self):
         self.package_name = None
@@ -58,11 +69,37 @@ class RootHandler:
         )
         return cmd.run()
 
+    def get_launcher_activity(self) -> str | None:
+        result = core.Command(
+            f"cmd package resolve-activity --brief {self.get_package_name()}",
+        ).run()
+        if not result.success:
+            return None
+        for line in reversed(result.result.strip().splitlines()):
+            line = line.strip()
+            if "/" in line and "=" not in line:
+                return line
+        return None
+
     def run_game(self) -> core.CommandResult:
         cmd = core.Command(
             f"sudo monkey -p {self.get_package_name()} -c android.intent.category.LAUNCHER 1",
         )
-        return cmd.run()
+        result = cmd.run()
+        if result.success:
+            return result
+
+        # monkey is not available on some devices,
+        # so start the launcher activity directly instead.
+        activity = self.get_launcher_activity()
+        if activity is None:
+            return with_launch_hint(result)
+
+        result = core.Command(f"sudo am start -n {activity}").run()
+        if result.success:
+            return result
+
+        return with_launch_hint(result)
 
     def rerun_game(self) -> core.CommandResult:
         result = self.close_game()

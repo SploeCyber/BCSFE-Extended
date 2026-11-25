@@ -57,6 +57,7 @@ class FeatureHandler:
                 "platinum_shards": edits.basic_items.BasicItems.edit_platinum_shards,
                 "np": edits.basic_items.BasicItems.edit_np,
                 "leadership": edits.basic_items.BasicItems.edit_leadership,
+                "energy": edits.basic_items.BasicItems.edit_energy,
                 "battle_items": edits.basic_items.BasicItems.edit_battle_items,
                 "battle_items_endless": edits.basic_items.BasicItems.edit_battle_items_endless,
                 "catseyes": edits.basic_items.BasicItems.edit_catseyes,
@@ -69,6 +70,7 @@ class FeatureHandler:
                 "event_tickets": edits.event_tickets.EventTickets.edit,
                 "treasure_chests": edits.basic_items.BasicItems.edit_treasure_chests,
                 "reset_golden_cat_cpus": edits.basic_items.BasicItems.reset_golden_cat_cpus,
+                "max_all": edits.max_all.max_all,
             },
             "cats_special_skills": cat_features,
             "levels": {

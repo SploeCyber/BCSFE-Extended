@@ -41,9 +41,6 @@ class WayDroidHandler(io.root_handler.RootHandler):
         if waydroid_ip is None:
             return False
 
-        if ":" not in device:
-            return False
-
         ip, _ = device.split(":", 1)
         return ip == waydroid_ip.strip()
 

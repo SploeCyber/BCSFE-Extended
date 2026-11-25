@@ -3,9 +3,9 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bcsfe"
+name = "bcsfe-extended"
 authors = [{ name = "fieryhenry" }]
-description = "A save file editor for The Battle Cats"
+description = "A save file editor for The Battle Cats (BCSFE-Extended fork)"
 license = "GPL-3.0-or-later"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,10 +22,10 @@ dynamic = ["version"]
 keywords = ["battle cats", "save editor", "hacking"]
 
 [project.urls]
-Homepage = "https://codeberg.org/fieryhenry/BCSFE-Python"
-Repository = "https://codeberg.org/fieryhenry/BCSFE-Python"
-Issues = "https://codeberg.org/fieryhenry/BCSFE-Python/issues"
-Changelog = "https://codeberg.org/fieryhenry/BCSFE-Python/raw/branch/main/CHANGELOG.md"
+Homepage = "https://github.com/SploeCyber/BCSFE-Extended"
+Repository = "https://github.com/SploeCyber/BCSFE-Extended"
+Issues = "https://github.com/SploeCyber/BCSFE-Extended/issues"
+Changelog = "https://github.com/SploeCyber/BCSFE-Extended/blob/main/CHANGELOG.md"
 
 [tool.setuptools.dynamic]
 version = { attr = "bcsfe.__version__" }

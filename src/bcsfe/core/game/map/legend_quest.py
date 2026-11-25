@@ -7,6 +7,7 @@ from bcsfe.cli import edits
 class Stage:
     def __init__(self, clear_times: int):
         self.clear_times = clear_times
+        self.tries = 0
 
     @staticmethod
     def init() -> Stage:

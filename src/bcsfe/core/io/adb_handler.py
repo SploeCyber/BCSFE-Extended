@@ -165,8 +165,36 @@ class AdbHandler(io.root_handler.RootHandler):
     def close_game(self) -> core.CommandResult:
         return self.run_shell(f"am force-stop {self.get_package_name()}")
 
+    def get_launcher_activity(self) -> str | None:
+        result = self.run_shell(
+            f"cmd package resolve-activity --brief {self.get_package_name()}"
+        )
+        if not result.success:
+            return None
+        for line in reversed(result.result.strip().splitlines()):
+            line = line.strip()
+            if "/" in line and "=" not in line:
+                return line
+        return None
+
     def run_game(self) -> core.CommandResult:
-        return self.run_shell(f"monkey --pct-syskeys 0 -p {self.get_package_name()} 1")
+        result = self.run_shell(
+            f"monkey --pct-syskeys 0 -p {self.get_package_name()} 1"
+        )
+        if result.success:
+            return result
+
+        # monkey is not available on some devices (e.g. some Waydroid images),
+        # so start the launcher activity directly instead.
+        activity = self.get_launcher_activity()
+        if activity is None:
+            return io.root_handler.with_launch_hint(result)
+
+        result = self.run_shell(f"am start -n {activity}")
+        if result.success:
+            return result
+
+        return io.root_handler.with_launch_hint(result)
 
     def select_device(self) -> bool:
         devices = self.get_connected_devices()

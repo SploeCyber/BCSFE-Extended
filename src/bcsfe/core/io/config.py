@@ -72,7 +72,7 @@ class Config:
             ConfigKey.SEPARATE_CAT_EDIT_OPTIONS: True,
             ConfigKey.STRICT_BAN_PREVENTION: False,
             ConfigKey.MAX_REQUEST_TIMEOUT: 30,
-            ConfigKey.GAME_DATA_REPO: "https://git.battlecatsmodding.org/fieryhenry/BCData/raw/branch/main/metadata.json",
+            ConfigKey.GAME_DATA_REPO: "https://raw.githubusercontent.com/SploeCyber/BCData-Auto/main/metadata.json",
             ConfigKey.FORCE_LANG_GAME_DATA: False,
             ConfigKey.CLEAR_TUTORIAL_ON_LOAD: True,
             ConfigKey.REMOVE_BAN_MESSAGE_ON_LOAD: True,
@@ -117,6 +117,7 @@ class Config:
         if fix_old_repo and self.get_str(ConfigKey.GAME_DATA_REPO) in [
             "https://raw.githubusercontent.com/fieryhenry/BCData/master/",
             "https://git.fyhenry.uk/henry/BCData/raw/branch/main/info.json",
+            "https://git.battlecatsmodding.org/fieryhenry/BCData/raw/branch/main/metadata.json",
         ]:
             self.set(
                 ConfigKey.GAME_DATA_REPO, self.get_default(ConfigKey.GAME_DATA_REPO)
