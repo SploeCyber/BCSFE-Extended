@@ -192,12 +192,7 @@ def _value_range(values: list[int]) -> str:
     return f"{low}..{high}"
 
 
-def clear_all_stages(save_file: core.SaveFile):
-    """Clear every stage in every chapter, used as a Max All entry."""
-    clear_amount = core.EventChapters.ask_clear_amount()
-    if clear_amount is None:
-        return
-
+def _run_clear_all_stages(save_file: core.SaveFile, clear_amount: int):
     clear_stages.clear_all_stages(save_file, clear_amount)
     cleared, total = clear_stages.count_all_stages(save_file)
     color.color_print(
@@ -209,6 +204,20 @@ def clear_all_stages(save_file: core.SaveFile):
             amount=clear_amount,
         )
     )
+
+
+def clear_all_stages(save_file: core.SaveFile):
+    """Clear every stage in every chapter, used as a Max All entry."""
+    clear_amount = core.EventChapters.ask_clear_amount()
+    if clear_amount is None:
+        return
+
+    _run_clear_all_stages(save_file, clear_amount)
+
+
+def clear_all_stages_one_click(save_file: core.SaveFile):
+    """Clear every stage in every chapter immediately with 1 clear each."""
+    _run_clear_all_stages(save_file, 1)
 
 
 def _stage_summary(save_file: core.SaveFile) -> str:
