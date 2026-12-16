@@ -4,6 +4,18 @@ This changelog starts with the BCSFE-Extended fork. History for upstream release
 earlier) is kept in
 [upstream BCSFE](https://codeberg.org/fieryhenry/BCSFE-Python/src/branch/main/CHANGELOG.md).
 
+## [3.7.2] - 2026-12-16
+
+### Added
+
+- **Select collab cats** option in the cat selector, grouped by collaboration.
+- **Select limited cats** option in the cat selector using the game data's limited flag.
+
+### Fixed
+
+- Ported upstream fixes for JP 16.1.0 save parsing and adb devices without a port when detecting
+Waydroid.
+
 ## [3.7.1] - 2026-11-25
 
 ### Changed

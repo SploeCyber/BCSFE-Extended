@@ -41,6 +41,9 @@ class CatEditor:
     def get_cats_unobtainable(self) -> list[core.Cat] | None:
         return self.save_file.cats.get_cats_non_obtainable(self.save_file)
 
+    def get_cats_limited(self) -> list[core.Cat] | None:
+        return self.save_file.cats.get_cats_limited(self.save_file)
+
     def get_cats_gatya_banner(self, gatya_id: int) -> list[core.Cat] | None:
         return self.save_file.cats.get_cats_gatya_banner(self.save_file, gatya_id)
 
@@ -70,6 +73,12 @@ class CatEditor:
             )
             .add_new_key(
                 "select_cats_obtainable", lambda _: (self.get_cats_obtainable(), False)
+            )
+            .add_new_key(
+                "select_cats_limited", lambda _: (self.get_cats_limited(), False)
+            )
+            .add_new_key(
+                "select_cats_collab", lambda _: (self.select_collab(), False)
             )
             .add_new_key("select_cats_id", lambda _: (self.select_id(), False))
             .add_new_key("select_cats_name", lambda _: (self.select_name(), False))
@@ -231,6 +240,16 @@ class CatEditor:
             rarity_cats = self.get_cats_rarity(rarity_id)
             cats = list(set(cats + rarity_cats))
         return cats
+
+    def select_collab(self) -> list[core.Cat] | None:
+        collab_names = list(core.COLLAB_CATS.keys())
+        collab_ids = dialog_creator.multi_select_indexes_key(
+            collab_names, "select_collab"
+        )
+        if collab_ids is None:
+            return None
+        selected_collabs = [collab_names[i] for i in collab_ids]
+        return self.save_file.cats.get_cats_collab(selected_collabs)
 
     def select_name(self) -> list[core.Cat] | None:
         usr_name = dialog_creator.str_input_key("enter_name")

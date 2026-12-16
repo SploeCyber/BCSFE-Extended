@@ -31,6 +31,7 @@ from bcsfe.core.game.battle.enemy import (
     EnemyDictionary,
 )
 from bcsfe.core.game.catbase.beacon_base import BeaconEventListScene
+from bcsfe.core.game.catbase.collab import COLLAB_CATS
 from bcsfe.core.game.catbase.cat import (
     Cat,
     Cats,
@@ -559,6 +560,7 @@ __all__ = [
     "LineUps",
     "BeaconEventListScene",
     "Cats",
+    "COLLAB_CATS",
     "TalentData",
     "Gatya",
     "GatyaDataSet",

@@ -1,4 +1,5 @@
 from bcsfe.core.game.catbase import (
+    collab,
     gatya_item,
     stamp,
     cat,
@@ -25,6 +26,7 @@ from bcsfe.core.game.catbase import (
 )
 
 __all__ = [
+    "collab",
     "stamp",
     "cat",
     "upgrade",

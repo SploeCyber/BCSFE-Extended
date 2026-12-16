@@ -354,6 +354,11 @@ class NyankoPictureBook:
             return None
         return [cat for cat in self.cats if cat.is_displayed_in_catguide]
 
+    def get_limited_cats(self) -> list[NyankoPictureBookCatData] | None:
+        if self.cats is None:
+            return None
+        return [cat for cat in self.cats if cat.limited]
+
 
 class EvolveItem:
     """Represents an item used to evolve a unit."""
@@ -978,6 +983,22 @@ class Cats:
             if cat.id not in ny_cats:
                 cats.append(cat)
         return cats
+
+    def get_cats_limited(self, save_file: core.SaveFile) -> list[Cat] | None:
+        nyanko_picture_book = self.read_nyanko_picture_book(save_file)
+        limited_cats = nyanko_picture_book.get_limited_cats()
+        if limited_cats is None:
+            return None
+        limited_ids = {cat.cat_id for cat in limited_cats}
+        return [cat for cat in self.cats if cat.id in limited_ids]
+
+    def get_cats_collab(self, collab_names: list[str]) -> list[Cat] | None:
+        ids: set[int] = set()
+        for collab_name in collab_names:
+            ids.update(core.COLLAB_CATS.get(collab_name, []))
+        if not ids:
+            return None
+        return [cat for cat in self.cats if cat.id in ids]
 
     def get_cats_gatya_banner(
         self, save_file: core.SaveFile, gatya_id: int
