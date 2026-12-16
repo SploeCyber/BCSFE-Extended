@@ -6,6 +6,11 @@ earlier) is kept in
 
 ## [3.7.2] - 2026-12-16
 
+### Changed
+
+- Merged the adb/root push "rerun" and "do not rerun" options into one option each. After a
+successful push, the editor now asks whether to rerun the game.
+
 ### Added
 
 - **Select collab cats** option in the cat selector, grouped by collaboration.

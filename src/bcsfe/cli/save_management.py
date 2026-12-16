@@ -153,6 +153,7 @@ class SaveManagement:
         result = adb_handler.load_battlecats_save(save_file.save_path)
         if result.success:
             color.color_print_key("adb_push_success")
+            SaveManagement.ask_rerun_game(adb_handler, "adb")
         else:
             color.color_print_key("adb_push_fail", error=result.result)
 
@@ -190,46 +191,32 @@ class SaveManagement:
         result = root_handler.load_battlecats_save(save_file.save_path)
         if result.success:
             color.color_print_key("root_push_success")
+            SaveManagement.ask_rerun_game(root_handler, "root")
         else:
             color.color_print_key("root_push_fail", error=result.result)
 
         return root_handler
 
     @staticmethod
-    def adb_push_rerun(save_file: core.SaveFile):
-        """Push the save file to the device and rerun the game.
+    def ask_rerun_game(
+        handler: core.AdbHandler | core.WayDroidHandler | core.RootHandler,
+        key_prefix: str,
+    ):
+        """Ask to rerun the game after pushing a save.
 
         Args:
-            save_file (core.SaveFile): The save file to push.
+            handler: The handler used to push the save.
+            key_prefix: Locale key prefix for the rerun result messages.
         """
-        adb_handler = SaveManagement.adb_push(save_file)
-        if not adb_handler:
+        if handler.package_name is None:
             return
-        if adb_handler.package_name is None:
+        if not dialog_creator.yes_no_key("rerun_game_confirm"):
             return
-        result = adb_handler.rerun_game()
+        result = handler.rerun_game()
         if result.success:
-            color.color_print_key("adb_rerun_success")
+            color.color_print_key(f"{key_prefix}_rerun_success")
         else:
-            color.color_print_key("adb_rerun_fail", error=result.result)
-
-    @staticmethod
-    def root_push_rerun(save_file: core.SaveFile):
-        """Push the save file to the device and rerun the game.
-
-        Args:
-            save_file (core.SaveFile): The save file to push.
-        """
-        root_handler = SaveManagement.root_push(save_file)
-        if not root_handler:
-            return
-        if root_handler.package_name is None:
-            return
-        result = root_handler.rerun_game()
-        if result.success:
-            color.color_print_key("root_rerun_success")
-        else:
-            color.color_print_key("root_rerun_fail", error=result.result)
+            color.color_print_key(f"{key_prefix}_rerun_fail", error=result.result)
 
     @staticmethod
     def export_save(save_file: core.SaveFile):
