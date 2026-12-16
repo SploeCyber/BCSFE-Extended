@@ -16,9 +16,10 @@ way; it just adds a few new features and bug fixes.
   summary of what changed.
 - **Clear All Stages** — clears every stage in every chapter type in one click from `Levels`,
   or with a custom clear count from the Max All menu (story, SoL, events, collab, Uncanny Legends,
-  Catamin stages, Legend Quest, towers, gauntlets, Enigma, Behemoth Culling, Zero Legends, Dojo
-  and Aku Realms). Existing clear counts are kept, never lowered, and the next chapters are
-  unlocked so you can keep playing.
+  Catamin stages, Legend Quest, towers, gauntlets, Enigma, Behemoth Culling, Zero Legends, Dojo,
+  Aku Realms, EX stages and zombie outbreaks). Every star/crown tier of each map is cleared,
+  existing clear counts are kept or raised, never lowered, and the next chapters are unlocked so
+  you can keep playing.
 - **Energy editor** — set your current energy directly, capped at the game's maximum, and reset the
   energy penalty timestamp so energy actually regenerates.
 - **Catfruit maxing** — catfruit can now be maxed.

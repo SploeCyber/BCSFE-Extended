@@ -48,7 +48,13 @@ def clear_stage(
             raise ValueError("Type must be specified for EventChapters!")
 
         return chapters.clear_stage(
-            type, map, star, stage, clear_amount, overwrite_clear_progress
+            type,
+            map,
+            star,
+            stage,
+            clear_amount,
+            overwrite_clear_progress,
+            ensure_cleared_only,
         )
     else:
         return chapters.clear_stage(

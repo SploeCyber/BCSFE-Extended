@@ -182,6 +182,49 @@ def _clear_catclaw(save_file: core.SaveFile, clear_amount: int = 1) -> int:
     return _clear_chapters(save_file.dojo_chapters, clear_amount)
 
 
+def _clear_ex_stages(save_file: core.SaveFile, clear_amount: int = 1) -> int:
+    cleared = 0
+    for chapter in save_file.ex_stages.chapters:
+        for stage in chapter.stages:
+            stage.clear_amount = max(stage.clear_amount, clear_amount)
+            cleared += 1
+    return cleared
+
+
+def _count_ex_stages(save_file: core.SaveFile) -> tuple[int, int]:
+    cleared = 0
+    total = 0
+    for chapter in save_file.ex_stages.chapters:
+        for stage in chapter.stages:
+            total += 1
+            if stage.clear_amount:
+                cleared += 1
+    return cleared, total
+
+
+def _clear_outbreaks(save_file: core.SaveFile, clear_amount: int = 1) -> int:
+    outbreaks = save_file.outbreaks
+    cleared = 0
+    for chapter in outbreaks.chapters.values():
+        true_id = chapter.get_true_id()
+        for stage_id in chapter.outbreaks:
+            if clear_amount > 0:
+                outbreaks.clear_outbreak(true_id, stage_id, True)
+            cleared += 1
+    return cleared
+
+
+def _count_outbreaks(save_file: core.SaveFile) -> tuple[int, int]:
+    cleared = 0
+    total = 0
+    for chapter in save_file.outbreaks.chapters.values():
+        for outbreak in chapter.outbreaks.values():
+            total += 1
+            if outbreak.cleared:
+                cleared += 1
+    return cleared, total
+
+
 def _clear_aku(save_file: core.SaveFile, clear_amount: int = 1) -> int:
     cleared = 0
     for chapters_stars in save_file.aku.chapters:
@@ -208,6 +251,8 @@ CLEAR_TARGETS: list[tuple[str, Callable[[core.SaveFile, int], int]]] = [
     ("behemoth_culling", _clear_behemoth),
     ("zero_legends", _clear_zero_legends),
     ("dojo_catclaw_championships", _clear_catclaw),
+    ("ex_stages", _clear_ex_stages),
+    ("outbreaks", _clear_outbreaks),
     ("aku_chapters", _clear_aku),
 ]
 
@@ -238,6 +283,11 @@ def count_all_stages(save_file: core.SaveFile) -> tuple[int, int]:
     ]:
         chapters, type = attr
         c, t = _count_chapters(chapters, type=type)  # type: ignore[arg-type]
+        cleared += c
+        total += t
+
+    for counter in (_count_ex_stages, _count_outbreaks):
+        c, t = counter(save_file)
         cleared += c
         total += t
 

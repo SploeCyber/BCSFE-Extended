@@ -6,7 +6,16 @@ import unittest
 from types import SimpleNamespace
 
 from bcsfe import core
-from bcsfe.cli.edits import max_all
+from bcsfe.cli.edits import clear_stages, max_all
+from bcsfe.core.game.map.event import (
+    EventChapterGroup,
+    EventChapters,
+    EventSubChapter,
+    EventSubChapterStars,
+)
+from bcsfe.core.game.map.outbreaks import Chapter as OutbreakChapter
+from bcsfe.core.game.map.outbreaks import Outbreak
+from bcsfe.core.game.map.outbreaks import Outbreaks
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCALE_ROOT = PROJECT_ROOT / "src" / "bcsfe" / "files" / "locales" / "en"
@@ -121,6 +130,78 @@ class TestLocales(unittest.TestCase):
 
 
 class TestMaxAllHelpers(unittest.TestCase):
+    def test_clear_all_stages_clears_every_star_and_keeps_counts(self):
+        stars = []
+        for _ in range(3):
+            sub = EventSubChapter(0, 2)
+            stars.append(EventSubChapterStars([sub]))
+        chapters = EventChapters([EventChapterGroup(stars)])
+        stars[0].chapters[0].stages[0].clear_amount = 7
+        save = SimpleNamespace(
+            story=SimpleNamespace(get_real_chapters=lambda: []),
+            event_stages=chapters,
+            uncanny=SimpleNamespace(chapters=core.Chapters([])),
+            catamin_stages=SimpleNamespace(chapters=core.Chapters([])),
+            legend_quest=SimpleNamespace(chapters=[]),
+            tower=SimpleNamespace(chapters=core.Chapters([])),
+            gauntlets=SimpleNamespace(chapters=[]),
+            collab_gauntlets=SimpleNamespace(chapters=[]),
+            enigma_clears=SimpleNamespace(chapters=[]),
+            behemoth_culling=SimpleNamespace(chapters=[]),
+            zero_legends=SimpleNamespace(chapters=[]),
+            dojo_chapters=SimpleNamespace(chapters=[]),
+            ex_stages=SimpleNamespace(chapters=[]),
+            outbreaks=SimpleNamespace(chapters={}),
+            aku=SimpleNamespace(chapters=[]),
+        )
+
+        clear_stages.clear_all_stages(save, 1)
+
+        self.assertEqual(
+            [stage.clear_amount for stage in stars[0].chapters[0].stages],
+            [7, 1],
+        )
+        for star in stars[1:]:
+            self.assertEqual(
+                [stage.clear_amount for stage in star.chapters[0].stages],
+                [1, 1],
+            )
+        cleared, total = clear_stages.count_all_stages(save)
+        self.assertEqual((cleared, total), (6, 6))
+
+    def test_ex_stages_and_outbreaks_are_cleared(self):
+        save = SimpleNamespace(
+            ex_stages=SimpleNamespace(
+                chapters=[
+                    SimpleNamespace(
+                        stages=[
+                            SimpleNamespace(clear_amount=0),
+                            SimpleNamespace(clear_amount=3),
+                        ]
+                    )
+                ]
+            ),
+            outbreaks=Outbreaks(
+                {
+                    0: OutbreakChapter(0, {0: Outbreak(False), 1: Outbreak(True)}),
+                }
+            ),
+        )
+        save.outbreaks.current_outbreaks = {
+            0: OutbreakChapter(0, {0: Outbreak(True)})
+        }
+
+        self.assertEqual(clear_stages._clear_ex_stages(save, 1), 2)
+        self.assertEqual(clear_stages._count_ex_stages(save), (2, 2))
+        self.assertEqual(
+            [s.clear_amount for s in save.ex_stages.chapters[0].stages], [1, 3]
+        )
+
+        self.assertEqual(clear_stages._clear_outbreaks(save, 1), 2)
+        self.assertEqual(clear_stages._count_outbreaks(save), (2, 2))
+        self.assertTrue(save.outbreaks.chapters[0].outbreaks[0].cleared)
+        self.assertFalse(save.outbreaks.current_outbreaks[0].outbreaks[0].cleared)
+
     def test_event_ticket_helpers(self):
         save = SimpleNamespace(
             event_capsules=[0, 5],
