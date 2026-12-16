@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bcsfe-extended"
-authors = [{ name = "fieryhenry" }]
+authors = [{ name = "fieryhenry" }, { name = "SploeCyber" }]
 description = "A save file editor for The Battle Cats (BCSFE-Extended fork)"
 license = "GPL-3.0-or-later"
 readme = "README.md"
@@ -17,7 +17,7 @@ classifiers = [
   "Programming Language :: Python :: 3.9",
   "Operating System :: OS Independent",
 ]
-dependencies = ["pyjwt", "requests", "pyyaml", "argparse"]
+dependencies = ["pyjwt", "requests", "pyyaml"]
 dynamic = ["version"]
 keywords = ["battle cats", "save editor", "hacking"]
 

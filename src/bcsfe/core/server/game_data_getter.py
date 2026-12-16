@@ -28,28 +28,36 @@ class GameDataGetter:
         self.all_versions = None
         self.url = None
         self.filepath = None
+        self.metadata = None
 
         forced_version = core.core_data.config.get_str(
             core.ConfigKey.GAME_DATA_VERSION
         ).strip()
         if forced_version and forced_version.lower() != "auto":
-            self.version = forced_version
             self.metadata = GameDataGetter.get_metadata()
             if self.metadata is None:
                 return
             self.all_versions = GameDataGetter.get_versions(self.metadata)
             self.url = self.metadata.get("base_url")
-            self.filepath = self.all_versions.get(self.cc.get_code(), {}).get(
-                forced_version
-            )
-            return
+            cc_versions = self.all_versions.get(self.cc.get_code(), {})
+            if forced_version in cc_versions:
+                self.version = forced_version
+                self.filepath = cc_versions[forced_version]
+                return
+            if self.print:
+                color.color_print_key(
+                    "game_data_version_not_available",
+                    version=forced_version,
+                    cc=self.cc.get_code(),
+                )
 
         self.version, exact_match = self.find_gv(self.cc, gv)
 
         if exact_match:
             return
 
-        self.metadata = GameDataGetter.get_metadata()
+        if self.metadata is None:
+            self.metadata = GameDataGetter.get_metadata()
         if self.metadata is None:
             return
         self.all_versions = GameDataGetter.get_versions(self.metadata)
@@ -107,6 +115,18 @@ class GameDataGetter:
         return [
             gv for gv in GameDataGetter.get_versions(metadata).get(cc.get_code(), {})
         ]
+
+    @staticmethod
+    def possible_versions_all() -> list[str] | None:
+        metadata = GameDataGetter.get_metadata()
+
+        if metadata is None:
+            return None
+
+        versions: set[str] = set()
+        for cc_versions in GameDataGetter.get_versions(metadata).values():
+            versions.update(cc_versions.keys())
+        return sorted(versions, reverse=True)
 
     @staticmethod
     def get_metadata(show_alt: bool = True) -> dict[str, Any] | None:

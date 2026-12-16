@@ -151,7 +151,6 @@ class FeatureHandler:
                 "playtime": core.game.catbase.playtime.edit,
                 "enemy_guide": edits.enemy_editor.EnemyEditor.edit_enemy_guide,
                 "user_rank_rewards": core.game.catbase.user_rank_rewards.edit_user_rank_rewards,
-                "unlock_equip_menu": edits.basic_items.BasicItems.unlock_equip_menu,
                 "gold_pass": core.game.catbase.nyanko_club.NyankoClub.edit_gold_pass,
                 "medals": core.game.catbase.medals.Medals.edit_medals,
                 "missions": core.game.catbase.mission.Missions.edit_missions,

@@ -3,7 +3,7 @@
 An extended fork of [fieryhenry's BCSFE](https://codeberg.org/fieryhenry/BCSFE-Python) — a Python command
 line save editor for The Battle Cats.
 
-BCSFE-Extended is based on upstream `3.6.0`. Everything upstream does still works the same
+BCSFE-Extended is based on upstream `3.6.1`. Everything upstream does still works the same
 way; it just adds a few new features and bug fixes.
 
 ## What's new in BCSFE-Extended
@@ -11,8 +11,9 @@ way; it just adds a few new features and bug fixes.
 ### New features
 
 - **Max All** — pick any combination of items from one menu and max them all at once (catfood, XP,
-  tickets, platinum shards, NP, leadership, battle items, catfruit, catseyes, catamins, labyrinth
-  medals and more), then see a before/after summary of what changed.
+  tickets, platinum shards, NP, leadership, energy, battle items, catfruit, catseyes, catamins,
+  talent orbs, scheme items, event/lucky tickets, labyrinth medals and more), then see a before/after
+  summary of what changed.
 - **Clear All Stages** — clears every stage in every chapter type from the same Max All menu
   (story, SoL, events, collab, Uncanny Legends, Catamin stages, Legend Quest, towers, gauntlets,
   Enigma, Behemoth Culling, Zero Legends, Dojo and Aku Realms). Existing clear counts are kept,
@@ -20,6 +21,10 @@ way; it just adds a few new features and bug fixes.
 - **Energy editor** — set your current energy directly, capped at the game's maximum, and reset the
   energy penalty timestamp so energy actually regenerates.
 - **Catfruit maxing** — catfruit can now be maxed.
+- **Cat selector filters** — select limited cats and collab cats (grouped by collaboration), alongside
+  the existing obtainable, unobtainable, rarity and gacha banner selectors.
+- **Push and rerun prompt** — pushing a save with adb or root now asks whether to rerun the game after
+  a successful push.
 …and more.
 
 > [!WARNING]
@@ -45,6 +50,8 @@ Fixes for bugs that exist in upstream BCSFE:
 - Fixed crashes on saves with unreadable or out of range dates.
 - Fixed `all` in range inputs skipping the maximum value.
 - Fixed `python -m bcsfe` running the editor twice on import.
+- Fixed the built-in updater checking and installing the upstream PyPI package instead of this fork.
+- Added missing English UI strings and validation for the configured game data version.
 …and more.
 
 ## Installation

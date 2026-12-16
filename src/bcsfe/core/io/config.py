@@ -284,6 +284,25 @@ class Config:
                 theme_name=choice,
             )
 
+    def edit_game_data_version(self):
+        versions = core.GameDataGetter.possible_versions_all()
+        if not versions:
+            color.color_print_key("failed_to_get_game_versions")
+            return
+        options = [core.localize("game_data_version_auto")] + versions
+        index = dialog_creator.basic_pick_key_index(
+            options, "select_game_data_version"
+        )
+        if index is None:
+            return
+        if index == 0:
+            self.set(ConfigKey.GAME_DATA_VERSION, "auto")
+            color.color_print_key("game_data_version_auto_set")
+        else:
+            version = versions[index - 1]
+            self.set(ConfigKey.GAME_DATA_VERSION, version)
+            color.color_print_key("game_data_version_set", version=version)
+
     def add_theme(self):
         themes = core.ThemeHandler.get_all_themes()
         if not core.GitHandler.is_git_installed():
@@ -367,6 +386,8 @@ class Config:
             core.core_data.config.edit_int(feature, max)
         elif feature == ConfigKey.THEME:
             core.core_data.config.edit_theme()
+        elif feature == ConfigKey.GAME_DATA_VERSION:
+            core.core_data.config.edit_game_data_version()
         elif feature == ConfigKey.GAME_DATA_REPO:
             core.core_data.config.edit_game_data_repo()
         elif isinstance(config.get(feature), str):

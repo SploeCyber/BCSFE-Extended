@@ -4,6 +4,23 @@ This changelog starts with the BCSFE-Extended fork. History for upstream release
 earlier) is kept in
 [upstream BCSFE](https://codeberg.org/fieryhenry/BCSFE-Python/src/branch/main/CHANGELOG.md).
 
+## [3.7.3] - 2026-12-16
+
+### Added
+
+- Max All now also covers energy, event/lucky tickets, talent orbs, and scheme items.
+- Unit tests for the cat selectors, locale files and Max All helpers, plus a GitHub Actions
+test workflow.
+
+### Fixed
+
+- The updater now checks the fork's GitHub source and installs from the fork repository instead of
+checking and installing the upstream PyPI package.
+- Added missing English locale strings for stage editing, unknown maps, and theme errors.
+- Forced game data versions are validated for the save's region; unavailable versions now fall back
+to automatic matching with a warning. The config menu uses a version picker instead of free text.
+- Removed a duplicate "Unlock equip menu" entry and the duplicate `game_data_version` locale key.
+
 ## [3.7.2] - 2026-12-16
 
 ### Changed
