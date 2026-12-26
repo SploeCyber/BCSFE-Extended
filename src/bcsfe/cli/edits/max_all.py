@@ -8,9 +8,24 @@ from bcsfe.cli import color, dialog_creator
 from bcsfe.cli.edits import basic_items, clear_stages
 
 
+TARGETS = {
+    "catfood": 45000, "xp": 99999999, "normal_tickets": 999, "event_tickets": 999,
+    "np": 9999, "leadership": 9999, "base_materials": 9999, "catseyes": 999,
+    "catfruit": 99, "treasure_chests": 99, "platinum_shards": 99,
+}
+
+
+def target_for(key: str) -> int:
+    if key == "platinum_shards":
+        return TARGETS[key]
+    field = {"catfruit": "catfruit_new", "100_million_tickets": "hundred_million_tickets"}
+    configured = getattr(core.core_data.max_value_manager, field.get(key, key))
+    return min(TARGETS.get(key, configured), configured)
+
+
 def max_catfood(save_file: core.SaveFile):
     orig = save_file.catfood
-    save_file.catfood = core.core_data.max_value_manager.catfood
+    save_file.catfood = max(save_file.catfood, target_for("catfood"))
     core.BackupMetaData(save_file).add_managed_item(
         core.ManagedItem.from_change(
             save_file.catfood - orig, core.ManagedItemType.CATFOOD
@@ -20,7 +35,7 @@ def max_catfood(save_file: core.SaveFile):
 
 def max_rare_tickets(save_file: core.SaveFile):
     orig = save_file.rare_tickets
-    save_file.rare_tickets = core.core_data.max_value_manager.rare_tickets
+    save_file.rare_tickets = max(save_file.rare_tickets, core.core_data.max_value_manager.rare_tickets)
     core.BackupMetaData(save_file).add_managed_item(
         core.ManagedItem.from_change(
             save_file.rare_tickets - orig, core.ManagedItemType.RARE_TICKET
@@ -30,7 +45,7 @@ def max_rare_tickets(save_file: core.SaveFile):
 
 def max_plat_tickets(save_file: core.SaveFile):
     orig = save_file.platinum_tickets
-    save_file.platinum_tickets = core.core_data.max_value_manager.platinum_tickets
+    save_file.platinum_tickets = max(save_file.platinum_tickets, core.core_data.max_value_manager.platinum_tickets)
     core.BackupMetaData(save_file).add_managed_item(
         core.ManagedItem.from_change(
             save_file.platinum_tickets - orig, core.ManagedItemType.PLATINUM_TICKET
@@ -39,12 +54,12 @@ def max_plat_tickets(save_file: core.SaveFile):
 
 
 def max_plat_shards(save_file: core.SaveFile):
-    save_file.platinum_shards = 10 * core.core_data.max_value_manager.platinum_tickets
+    save_file.platinum_shards = max(save_file.platinum_shards, target_for("platinum_shards"))
 
 
 def max_legend_tickets(save_file: core.SaveFile):
     orig = save_file.legend_tickets
-    save_file.legend_tickets = core.core_data.max_value_manager.legend_tickets
+    save_file.legend_tickets = max(save_file.legend_tickets, core.core_data.max_value_manager.legend_tickets)
     core.BackupMetaData(save_file).add_managed_item(
         core.ManagedItem.from_change(
             save_file.legend_tickets - orig, core.ManagedItemType.LEGEND_TICKET
@@ -53,11 +68,11 @@ def max_legend_tickets(save_file: core.SaveFile):
 
 
 def max_xp(save_file: core.SaveFile):
-    save_file.xp = core.core_data.max_value_manager.xp
+    save_file.xp = max(save_file.xp, target_for("xp"))
 
 
 def max_np(save_file: core.SaveFile):
-    save_file.np = core.core_data.max_value_manager.np
+    save_file.np = max(save_file.np, target_for("np"))
 
 
 def max_100_million_ticket(save_file: core.SaveFile):
@@ -67,7 +82,7 @@ def max_100_million_ticket(save_file: core.SaveFile):
 
 
 def max_leadership(save_file: core.SaveFile):
-    save_file.leadership = core.core_data.max_value_manager.leadership
+    save_file.leadership = max(save_file.leadership, target_for("leadership"))
 
 
 def max_energy(save_file: core.SaveFile):
@@ -79,17 +94,22 @@ def max_energy(save_file: core.SaveFile):
 
 def max_battle_items(save_file: core.SaveFile):
     for item in save_file.battle_items.items:
-        item.amount = core.core_data.max_value_manager.battle_items
+        item.amount = max(item.amount, core.core_data.max_value_manager.battle_items)
+
+
+def endless_items(save_file: core.SaveFile):
+    for item in save_file.battle_items.items:
+        item.endless_item.set_duration_mins(float("inf"), 0)
 
 
 def max_catseyes(save_file: core.SaveFile):
     for id in range(len(save_file.catseyes)):
-        save_file.catseyes[id] = core.core_data.max_value_manager.catseyes
+        save_file.catseyes[id] = max(save_file.catseyes[id], target_for("catseyes"))
 
 
 def max_treasure_chests(save_file: core.SaveFile):
     for id in range(len(save_file.treasure_chests)):
-        save_file.treasure_chests[id] = core.core_data.max_value_manager.treasure_chests
+        save_file.treasure_chests[id] = max(save_file.treasure_chests[id], target_for("treasure_chests"))
 
 
 def max_catamins(save_file: core.SaveFile):
@@ -105,16 +125,16 @@ def max_labyrinth_medals(save_file: core.SaveFile):
 
 
 def max_normal_tickets(save_file: core.SaveFile):
-    save_file.normal_tickets = core.core_data.max_value_manager.normal_tickets
+    save_file.normal_tickets = max(save_file.normal_tickets, target_for("normal_tickets"))
 
 
 def max_catfruit(save_file: core.SaveFile):
     if save_file.game_version < 110400:
         return
 
-    max_catfruit = core.core_data.max_value_manager.catfruit_new
+    max_catfruit = target_for("catfruit")
     for id in range(len(save_file.catfruit)):
-        save_file.catfruit[id] = max_catfruit
+        save_file.catfruit[id] = max(save_file.catfruit[id], max_catfruit)
 
 
 def max_talent_orbs(save_file: core.SaveFile):
@@ -152,10 +172,10 @@ def _event_ticket_values(save_file: core.SaveFile) -> list[int]:
 
 
 def max_event_tickets(save_file: core.SaveFile):
-    max_tickets = core.core_data.max_value_manager.event_tickets
+    max_tickets = target_for("event_tickets")
     for ticket_list in _event_ticket_lists(save_file):
         for i in range(len(ticket_list)):
-            ticket_list[i] = max_tickets
+            ticket_list[i] = max(ticket_list[i], max_tickets)
 
 
 def max_scheme_items(save_file: core.SaveFile):
@@ -225,6 +245,29 @@ def _stage_summary(save_file: core.SaveFile) -> str:
     return f"{cleared}/{total}"
 
 
+def max_materials(save_file: core.SaveFile):
+    target = target_for("base_materials")
+    for material in save_file.ototo.base_materials.materials:
+        material.amount = max(material.amount, target)
+
+
+def legend_helpers(save_file: core.SaveFile):
+    from bcsfe.core.game.gamoto.gamatoto import Helper, Helpers
+
+    limit = core.core_data.get_gamatoto_levels(save_file).get_total_helpers()
+    members = core.core_data.get_gamatoto_members_name(save_file).get_all_rarity(4)
+    ids = list(dict.fromkeys(member.member_id for member in members or [] if member.member_id >= 0))
+    if limit is None or limit < 10 or len(ids) < 10:
+        color.color_print_key("max_helpers_unavailable")
+        return
+    save_file.gamatoto.helpers = Helpers([Helper(i) for i in ids[:10]])
+
+
+def slot_summary(save_file: core.SaveFile) -> str:
+    slots = save_file.wildcat_slots
+    return str(len(set(slots.completed) | set(slots.values) | set(slots.start_times)))
+
+
 MAX_ALL_OPTIONS: list[
     tuple[str, Callable[[core.SaveFile], None], Callable[[core.SaveFile], str]]
 ] = [
@@ -276,6 +319,13 @@ MAX_ALL_OPTIONS: list[
         max_treasure_chests,
         lambda sf: _value_range(list(sf.treasure_chests)),
     ),
+    ("battle_items_endless", endless_items,
+     lambda sf: str(sum(i.endless_item.active and i.endless_item.end == float("inf")
+                        for i in sf.battle_items.items))),
+    ("base_materials", max_materials,
+     lambda sf: _value_range(sf.ototo.base_materials.serialize())),
+    ("max_legend_helpers", legend_helpers, lambda sf: str(sf.gamatoto.helpers.serialize())),
+    ("max_reset_slots", lambda sf: sf.wildcat_slots.reset(), slot_summary),
     ("clear_all_stages", clear_all_stages, _stage_summary),
 ]
 
@@ -289,30 +339,74 @@ def localize_or(key: str, fallback: str, **kwargs: Any) -> str:
     return fallback
 
 
+# Suggested presets only. They do not predict server enforcement.
+GROUPS = {
+    "max_lower": ("xp", "np", "leadership", "catseyes", "base_materials",
+                  "battle_items", "treasure_chests", "normal_tickets", "event_tickets",
+                  "battle_items_endless", "max_reset_slots", "max_legend_helpers"),
+    "max_caution": ("platinum_shards", "catfruit", "clear_all_stages"),
+    "max_high": ("catfood", "rare_tickets", "platinum_tickets", "legend_tickets"),
+    "max_other": ("energy", "catamins", "labyrinth_medals", "100_million_tickets",
+                  "talent_orbs", "scheme_items"),
+}
+def option_label(key: str) -> str:
+    name = core.localize_no_alias("max_label_" + key if key in {
+        "treasure_chests", "event_tickets", "base_materials"} else key)
+    if key in TARGETS or key in {"rare_tickets", "platinum_tickets", "legend_tickets",
+                                  "battle_items", "100_million_tickets", "catamins",
+                                  "labyrinth_medals", "talent_orbs"}:
+        return f"{name}  ({target_for(key):,})"
+    return name
+
+
 def max_all(save_file: core.SaveFile):
-    names = [core.localize(key) for key, _, _ in MAX_ALL_OPTIONS]
-    selected = dialog_creator.multi_select_indexes_key(
-        names, localize_or("max_all_dialog", "Select the items to max out:")
+    color.color_print_key("max_risk_notice")
+    groups = list(GROUPS)
+    choice = dialog_creator.basic_pick_key_index(
+        [core.localize(k, escape=False) for k in groups], "max_group_prompt"
     )
-    if not selected:
+    if choice is None:
+        return
+    group = groups[choice]
+    keys = GROUPS[group]
+    options = {key: (apply, read) for key, apply, read in MAX_ALL_OPTIONS}
+    color.color_print_key(group + "_notice")
+    labels = [option_label(k) for k in keys]
+    chosen = dialog_creator.multi_select_indexes_key(labels, "max_all_dialog")
+    if not chosen:
         return
 
-    before = [MAX_ALL_OPTIONS[id][2](save_file) for id in selected]
-    for id in selected:
-        MAX_ALL_OPTIONS[id][1](save_file)
-    after = [MAX_ALL_OPTIONS[id][2](save_file) for id in selected]
+    selected = []
+    for i in dict.fromkeys(chosen):
+        key = keys[i]
+        if group == "max_high" or key in {
+            "max_reset_slots", "max_legend_helpers", "clear_all_stages", "battle_items_endless"
+        }:
+            answer = dialog_creator.yes_no_key("max_confirm_one", item=labels[i])
+            if answer is None:
+                return
+            if not answer:
+                continue
+        selected.append(key)
+    if not selected:
+        return
+    amount = None
+    if "clear_all_stages" in selected:
+        amount = core.EventChapters.ask_clear_amount()
+        if amount is None:
+            return
+    for key in selected:
+        color.color_print("  " + option_label(key))
+    if not dialog_creator.yes_no_key("max_confirm_group"):
+        return
 
-    color.color_print(
-        localize_or("max_all_success", "Successfully maxed the selected items")
-    )
-    color.color_print(localize_or("max_all_summary", "Change summary:"))
-    for id, old, new in zip(selected, before, after):
-        color.color_print(
-            localize_or(
-                "max_all_summary_line",
-                "  {name}: {before} to {after}",
-                name=names[id],
-                before=old,
-                after=new,
-            )
-        )
+    before = {key: options[key][1](save_file) for key in selected}
+    for key in selected:
+        if key == "clear_all_stages" and amount is not None:
+            _run_clear_all_stages(save_file, amount)
+        else:
+            options[key][0](save_file)
+    color.color_print_key("max_all_summary")
+    for key in selected:
+        color.color_print_key("max_all_summary_line", name=option_label(key),
+                              before=before[key], after=options[key][1](save_file))

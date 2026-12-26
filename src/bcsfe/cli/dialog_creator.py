@@ -269,27 +269,26 @@ def multi_select_entries_raw(
         .add_new_key("all", lambda _: list(enumerate(options)))
     )
 
-    ids: list[tuple[int, str]] = []
-
     quit_key = core.localize("quit_key")
 
     while True:
+        ids: list[tuple[int, str]] = []
         actions.display()
         inp = color.color_input(dialog)
         if inp == quit_key:
             return None
 
-        inps = inp.split(" ")
+        inps = inp.split()
 
         for inp in inps:
-            if not inp.isdigit():
-                color.color_print_key("invalid_input_int", min=min, max=actions.max())
-                continue
+            if not inp.isdecimal():
+                color.color_print_key("invalid_input_int", min=1, max=actions.max())
+                break
 
             inp_i = int(inp)
             inp_i -= offset
-            if inp_i < 0:
-                color.color_print_key("invalid_input_int", min=min, max=actions.max())
+            if inp_i < 0 or inp_i >= actions.max():
+                color.color_print_key("invalid_input_int", min=1, max=actions.max())
                 break
 
             action = actions.get_rebase(inp_i)

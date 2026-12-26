@@ -88,7 +88,7 @@ load and write it through ADB or root storage.
 
 | Goal | What to use |
 | --- | --- |
-| Edit several resources together | **Max All** lets you choose items and review a before-and-after summary. |
+| Edit several resources together | **Items → Max All** lets you choose a risk group, review targets and confirm before editing. |
 | Change stage progress | **Levels → Clear All Stages** covers star and crown tiers. Use **Max All** for a custom clear count. Higher existing counts are preserved. |
 | Find cats from an event | **Select collab cats** accepts multiple groups. You can also filter by rarity, availability, limited status, or gacha banner. |
 | Search across cat forms | Separate names with `;` or prefix a spelling with `~` for close matches. Try `Mohawk;~Giraffe`. |
@@ -98,6 +98,25 @@ load and write it through ADB or root storage.
 | Reopen the game after writing a save | A successful ADB or root push offers to restart the game. |
 
 See the [changelog](CHANGELOG.md) for release details and bug fixes.
+
+### Max All
+
+Choose one group, then select items. **All** only selects items in that group.
+High-risk edits, clearing stages, resetting Wildcat Slots and replacing the
+GAMATOTO team each require a separate decision before final confirmation.
+
+| Group | Suggested targets or actions |
+| --- | --- |
+| Lower risk | XP 99,999,999 · NP, Leadership and Ototo materials 9,999 · Catseyes and Normal, Event, Lucky and Lucky G tickets 999 · Talent Orb Chests 99 |
+| Lower risk, other actions | Battle item quantities use the configured maximum. Confirm endless timers, resetting Wildcat Slots progress or replacing the team with 10 Legend helpers separately. |
+| Use caution | Platinum Shards, Catfruit and Behemoth Stones 99 each · Clear All Stages |
+| High risk — avoid | Direct Cat Food edits (target capped at 45,000) and Rare, Platinum or Legend Ticket edits |
+| Unrated | Energy, Catamins, Labyrinth Medals, 100 Million Downloads tickets, Talent Orbs and scheme items |
+
+These are user-supplied guidelines. No amount guarantees protection from bans.
+Avoid Gold Pass edits, invalid content, unavailable cats and unreleased units.
+Use caution with early True Forms, Talents, Ultra Talents and stage progression.
+Keep a separate original backup.
 
 ### Backups and recovery
 

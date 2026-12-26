@@ -4,7 +4,13 @@ This changelog starts with the BCSFE-Extended fork. History for upstream release
 earlier) is kept in
 [upstream BCSFE](https://codeberg.org/fieryhenry/BCSFE-Python/src/branch/main/CHANGELOG.md).
 
-## [3.8.0] - Unreleased
+## [3.8.1] - 2026-12-26
+
+- Grouped Max All by suggested risk level. Each group has its own selection and confirmation.
+- Added targets for tickets, shards, Catseyes, evolution materials, Orb Chests and Ototo materials.
+- Added separate prompts for endless battle items, Wildcat Slots, 10 Legend helpers, stage clearing and each high-risk edit.
+
+## [3.8.0] - 2026-12-26
 
 - Added local undo, redo, change review, crash recovery and pre-bulk backups.
 - Replaced automatic version pruning with an interactive storage cleanup menu.
