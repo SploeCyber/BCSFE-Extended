@@ -2,7 +2,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from threading import Lock
-from typing import Any, Callable
+from typing import Any
 
 from bcsfe import core
 from bcsfe.cli import color, dialog_creator
@@ -20,6 +20,7 @@ class GameDataGetter:
         *, exact: bool = False,
     ):
         self.print = do_print
+        self.map_labels: dict[int, str | None] | None = None
         self.lang = "en"
         self.cc = cc.get_cc_lang()
         self.real_cc = cc
@@ -180,7 +181,9 @@ class GameDataGetter:
                         print("Cannot verify game data. Missing checksum for", region, self.version)
                     return None
             try:
-                data_cache.install(url, dest, expected, core.RequestHandler.timeout())
+                compact = (region == "en" and expected is not None and
+                           core.core_data.config.get_bool(core.ConfigKey.COMPACT_GAME_DATA))
+                data_cache.install(url, dest, expected, core.RequestHandler.timeout(), compact)
             except (OSError, ValueError) as exc:
                 if self.print:
                     print("Game data download failed:", exc)
@@ -275,48 +278,27 @@ class GameDataGetter:
         retries: int = 2,
         display_text: bool = True,
     ) -> core.Data | None:
-        retries -= 1
-        pack_name = self.get_packname(pack_name)
-
-        if self.is_downloaded(pack_name, file_name):
-            path = self.get_file_path(pack_name, file_name)
-            if path is None:
-                return None
-            try:
-                return path.read()
-            except FileNotFoundError:
-                return None
-
-        if retries == 0:
-            return None
-
-        version = self.version
-
-        if version is None:
+        if self.version is None:
             if display_text:
                 self.print_no_file(pack_name, file_name)
             return None
-
-        if display_text and not self.has_downloaded():
-            color.color_print_key(
-                "downloading",
-                file_name=file_name,
-                pack_name=pack_name,
-                country_code=self.cc.get_code(),
-                version=version,
-            )
-        data = self.save_file(pack_name, file_name)
-        if isinstance(data, bool):
-            if not data and display_text:
-                self.print_no_file(pack_name, file_name)
+        path = self.get_file_path(pack_name, file_name)
+        if path is None:
             return None
-
-        data = self.download(pack_name, file_name, retries, display_text)
-        if data is None:
-            if display_text:
-                self.print_no_file(pack_name, file_name)
+        try:
+            return path.read()
+        except FileNotFoundError:
+            if retries > 1 and not self.has_downloaded():
+                if self.try_download() is False:
+                    return None
+                return self.download(pack_name, file_name, 1, display_text)
+            folder = self.get_version_path()
+            pack_name = self.get_packname(pack_name)
+            if folder and pack_name.startswith("resLocal_"):
+                data = data_cache.read_language(Path(folder.path), pack_name, file_name)
+                if data is not None:
+                    return core.Data(data)
             return None
-        return data
 
     def download_all(
         self,
@@ -324,24 +306,19 @@ class GameDataGetter:
         file_names: list[str],
         display_text: bool = True,
     ) -> list[tuple[str, core.Data] | None]:
-        pack_name = self.get_packname(pack_name)
-
-        callables: list[Callable[..., Any]] = []
-        args: list[tuple[str, str, int, bool]] = []
-        for file_name in file_names:
-            callables.append(self.download)
-            args.append((pack_name, file_name, 2, display_text))
-        core.thread_run_many(callables, args)
-        data_list: list[tuple[str, core.Data] | None] = []
-        for file_name in file_names:
-            path = self.get_file_path(pack_name, file_name)
-            if path is None:
-                data_list.append(None)
-            elif not path.exists():
-                data_list.append(None)
-            else:
-                data_list.append((file_name, path.read()))
-        return data_list
+        if not file_names:
+            return []
+        if not self.has_downloaded() and self.try_download() is False:
+            return [None] * len(file_names)
+        names = list(dict.fromkeys(file_names))
+        values = core.thread_run_many(
+            [self.download] * len(names),
+            [(pack_name, name, 1, display_text) for name in names],
+            max_threads=8,
+        )
+        found = dict(zip(names, values))
+        return [(name, found[name].copy()) if found[name] is not None else None
+                for name in file_names]
 
     @staticmethod
     def get_downloaded_versions_region(cc: core.CountryCode) -> list[core.GameVersion]:

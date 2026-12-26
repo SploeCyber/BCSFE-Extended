@@ -249,6 +249,7 @@ class GatyaInfo:
         data = self.load_data_from_file()
         if data is None:
             data = self.download_data()
+        self.data = data
         return data
 
     def get_name(self) -> str | None:
@@ -279,9 +280,9 @@ class GatyaInfos:
         self.save_file = save_file
         self.type = type_str
         self.set_id = set_id
-        self.gatya_data_set = GatyaDataSet(save_file).load_gatya_data_set(
-            type_str, set_id
-        )
+        dataset = save_file.gatya.read_gatya_data_set(save_file)
+        self.gatya_data_set = (dataset.gatya_data_set if (type_str, set_id) == ("R", 1)
+                               else dataset.load_gatya_data_set(type_str, set_id))
         self.infos: list[GatyaInfo] = []
         self.got_all = False
 
@@ -291,20 +292,21 @@ class GatyaInfos:
         print_progress: bool = True,
         max_threads: int = 16,
     ):
-        if self.gatya_data_set is None:
+        if self.gatya_data_set is None or self.got_all:
             return
         all_ids = len(self.gatya_data_set)
+        self.infos.clear()
         if threaded:
             funcs: list[Callable[..., Any]] = []
             args: list[list[Any]] = []
             for id in range(all_ids):
                 funcs.append(self.get)
                 args.append([id, print_progress])
-            core.thread_run_many(funcs, args, max_threads=max_threads)
+            self.infos = core.thread_run_many(funcs, args, max_threads=max_threads)
 
         else:
             for id in range(all_ids):
-                self.infos.append(self.get(id, print_progress=print_progress))
+                self.get(id, print_progress=print_progress)
 
         self.got_all = True
 
@@ -327,7 +329,7 @@ class GatyaInfos:
 
     def get_all_names(self) -> dict[int, str]:
         if not self.got_all:
-            self.get_all(True, max_threads=64)
+            self.get_all(True, max_threads=8)
         names: dict[int, str] = {}
         for info in self.infos:
             names[

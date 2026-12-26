@@ -344,9 +344,8 @@ class NyankoPictureBook:
     def get_cat(self, cat_id: int) -> NyankoPictureBookCatData | None:
         if self.cats is None:
             return None
-        for cat in self.cats:
-            if cat.cat_id == cat_id:
-                return cat
+        if 0 <= cat_id < len(self.cats):
+            return self.cats[cat_id]
         return None
 
     def get_obtainable_cats(self) -> list[NyankoPictureBookCatData] | None:
@@ -857,6 +856,7 @@ class StorageItem:
 class Cats:
     def __init__(self, cats: list[Cat], total_storage_items: int = 0):
         self.cats = cats
+        self._by_id = {cat.id: cat for cat in cats}
         self.storage_items = [StorageItem.init() for _ in range(total_storage_items)]
         self.favourites: dict[int, bool] = {}
         self.chara_new_flags: dict[int, int] = {}
@@ -949,23 +949,15 @@ class Cats:
         save_file: core.SaveFile,
         search_name: str,
     ) -> list[Cat]:
-        cats: list[Cat] = []
-        for cat in self.cats:
-            names = cat.get_names_cls(save_file)
-            if names is None:
-                continue
-            for name in names:
-                if search_name.lower() in name.lower():
-                    cats.append(cat)
-                    break
-        return cats
+        from .name_index import search
+        return search(self.cats, save_file, search_name)
 
     def get_cats_obtainable(self, save_file: core.SaveFile) -> list[Cat] | None:
         nyanko_picture_book = self.read_nyanko_picture_book(save_file)
         obtainable_cats = nyanko_picture_book.get_obtainable_cats()
         if obtainable_cats is None:
             return None
-        ny_cats = [cat.cat_id for cat in obtainable_cats]
+        ny_cats = {cat.cat_id for cat in obtainable_cats}
         cats: list[Cat] = []
         for cat in self.cats:
             if cat.id in ny_cats:
@@ -977,7 +969,7 @@ class Cats:
         obtainable_cats = nyanko_picture_book.get_obtainable_cats()
         if obtainable_cats is None:
             return None
-        ny_cats = [cat.cat_id for cat in obtainable_cats]
+        ny_cats = {cat.cat_id for cat in obtainable_cats}
         cats: list[Cat] = []
         for cat in self.cats:
             if cat.id not in ny_cats:
@@ -1048,17 +1040,11 @@ class Cats:
                 )
 
     def get_cats_by_ids(self, ids: list[int]) -> list[Cat]:
-        cats: list[Cat] = []
-        for cat in self.cats:
-            if cat.id in ids:
-                cats.append(cat)
-        return cats
+        wanted = set(ids)
+        return [cat for cat in self.cats if cat.id in wanted]
 
     def get_cat_by_id(self, id: int) -> Cat | None:
-        for cat in self.cats:
-            if cat.id == id:
-                return cat
-        return None
+        return self._by_id.get(id)
 
     @staticmethod
     def get_rarity_names(save_file: core.SaveFile) -> list[str]:

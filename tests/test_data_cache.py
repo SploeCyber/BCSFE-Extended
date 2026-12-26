@@ -3,6 +3,7 @@ import io
 import tarfile
 import tempfile
 import unittest
+import requests
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -28,7 +29,7 @@ class DataTests(unittest.TestCase):
         data = dict(core.COLLAB_CATS, Example=[9999])
         with patch.dict(core.COLLAB_CATS), patch.object(
             core.Path, "get_data_folder", return_value=core.Path(str(self.path))
-        ), patch.object(cache.requests, "get", return_value=response(data)) as get:
+        ), patch.object(requests, "get", return_value=response(data)) as get:
             collab.refresh_collabs()
             collab.refresh_collabs()
             get.assert_called_once()
@@ -39,7 +40,7 @@ class DataTests(unittest.TestCase):
 
     def test_etag_and_offline(self):
         data = {"base_url": "test", "versions": {"jp": {"1.0": "abc"}}}
-        with patch.object(cache.requests, "get", side_effect=[
+        with patch.object(requests, "get", side_effect=[
             response(data), response(None, 304), response({}), OSError()
         ]) as get:
             for _ in range(4):
@@ -57,7 +58,7 @@ class DataTests(unittest.TestCase):
         info = dict(sha256=hashlib.sha256(raw).hexdigest(), size=len(raw), files=1)
         res = response(None)
         res.iter_content.return_value = [raw[:4], raw[4:]]
-        with patch.object(cache.requests, "get", return_value=res):
+        with patch.object(requests, "get", return_value=res):
             for bad in [dict(info, sha256="0"*64), dict(info, files=2)]:
                 with self.assertRaises(ValueError):
                     cache.install("test", target, bad, 1)

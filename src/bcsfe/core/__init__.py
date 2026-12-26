@@ -198,6 +198,16 @@ class CoreData:
         self.local_manager = LocalManager()
         self.theme_manager = ThemeHandler()
         self.max_value_manager = MaxValueHelper.from_file()
+        self.clear_game_cache()
+
+    def clear_game_cache(self, save: SaveFile | None = None):
+        if save is not None:
+            save.localizable = None
+            save.gatya.gatya_data_set = None
+            save.cats.unit_buy = save.cats.unit_limit = None
+            save.cats.nyanko_picture_book = save.cats.talent_data = None
+            for cat in save.cats.cats:
+                cat.names = None
         self.game_data_getter: GameDataGetter | None = None
         self.gatya_item_names: GatyaItemNames | None = None
         self.gatya_item_buy: GatyaItemBuy | None = None
@@ -221,6 +231,10 @@ class CoreData:
         cc: CountryCode | None = None,
         gv: GameVersion | None = None,
     ) -> GameDataGetter:
+        if self.game_data_getter is not None and save is not None:
+            current = self.game_data_getter
+            if current.real_cc != save.cc or current.gv != save.game_version:
+                self.clear_game_cache(save)
         if self.game_data_getter is None:
             if cc is None and save is not None:
                 cc = save.cc

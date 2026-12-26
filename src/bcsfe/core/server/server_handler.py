@@ -4,10 +4,11 @@ import time
 from typing import Any
 
 from bcsfe import core
-import jwt
+from typing import TYPE_CHECKING
 
 from bcsfe.cli import color
-import requests
+if TYPE_CHECKING:
+    import requests
 
 
 class RequestResult:
@@ -246,6 +247,7 @@ class ServerHandler:
         return self.get_password(tries + 1)
 
     def validate_auth_token(self, auth_token: str) -> bool:
+        import jwt
         token = jwt.decode(  # type: ignore
             auth_token,
             algorithms=["HS256"],

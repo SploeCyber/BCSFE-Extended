@@ -91,12 +91,37 @@ load and write it through ADB or root storage.
 | Edit several resources together | **Max All** lets you choose items and review a before-and-after summary. |
 | Change stage progress | **Levels → Clear All Stages** covers star and crown tiers. Use **Max All** for a custom clear count. Higher existing counts are preserved. |
 | Find cats from an event | **Select collab cats** accepts multiple groups. You can also filter by rarity, availability, limited status, or gacha banner. |
+| Search across cat forms | Separate names with `;` or prefix a spelling with `~` for close matches. Try `Mohawk;~Giraffe`. |
+| Review local edits | **Save Management → Review save changes** lists changed fields. Common counters show before and after values. |
+| Correct an edit | **Save Management → Undo last edit** or **Redo last edit** steps through up to 20 changes. |
 | Adjust energy | The energy editor caps the value at the game maximum and resets the penalty timestamp. |
 | Reopen the game after writing a save | A successful ADB or root push offers to restart the game. |
 
 See the [changelog](CHANGELOG.md) for release details and bug fixes.
 
+### Backups and recovery
+
+History is local to the current editing session. Loading a save, converting it,
+or using account and upload actions starts a new history. Undo cannot reverse
+server requests or changes already written to a device.
+
+The editor writes a checkpoint after each changed action. After an interrupted
+session, it offers to open the previous checkpoint from `saves/recovery/`.
+It also saves a copy in `saves/before-bulk/` before **Max All** or **Clear All
+Stages**. These folders contain private save data. Keep them off public shares.
+
 ## Game data
+
+Use **Editor → Clean up unused game data** to compare installed versions by
+size, select older downloads and confirm removal. The newest download in each
+region, the active and pinned versions, the save version and offline fallback
+are protected. Other saves can need those older downloads again. Startup no
+longer deletes versions automatically.
+
+**Editor → Config → Compact language packs** stores extra language files
+in `languages.zip` for new EN downloads from the default repository. Turn it
+off before downloading if you need separate folders for every language.
+Existing installations keep their current layout.
 
 The editor uses [BCData-Auto](https://github.com/SploeCyber/BCData-Auto)
 by default. You only need the editor installed.

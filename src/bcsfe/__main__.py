@@ -56,19 +56,19 @@ def main():
         "-c",
         type=str,
         default=None,
-        help=f"path to the config file. If unspecified defaults to {core.Config.get_config_path()}",
+        help="custom config file",
     )
     parser.add_argument(
         "--log-path",
         "-l",
         type=str,
         default=None,
-        help=f"path to the log file. If unspecified defaults to {core.Logger.get_log_path()}",
+        help="custom log file",
     )
     parser.add_argument(
         "--force-migrate",
         action="store_true",
-        help=f"copy all data from bcsfe/src/files to {core.Path.get_data_folder()}",
+        help="refresh bundled resources in the data folder",
     )
 
     args = parser.parse_args()

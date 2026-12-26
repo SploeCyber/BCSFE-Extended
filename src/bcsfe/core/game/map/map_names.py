@@ -26,28 +26,15 @@ class MapNames:
         self, base_index: int, total_stages: int
     ) -> dict[int, str | None] | None:
         gdg = core.core_data.get_game_data_getter(self.save_file)
-        map_name_data = gdg.download("resLocal", "Map_Name.csv")
-        if map_name_data is None:
-            return None
-
-        csv = core.CSV(
-            map_name_data, core.Delimeter.from_country_code_res(self.save_file.cc)
-        )
-        names: dict[int, str | None] = {}
-        for row in csv:
-            id = row[0].to_int()
-            name = row[1].to_str().strip()
-
-            for i in range(total_stages):
-                index = i + base_index
-                if id == index:
-                    if name:
-                        names[i] = name
-                    else:
-                        names[i] = None
-                    break
-
-        return names
+        if gdg.map_labels is None:
+            data = gdg.download("resLocal", "Map_Name.csv")
+            if data is None:
+                return None
+            rows = core.CSV(data, core.Delimeter.from_country_code_res(self.save_file.cc))
+            gdg.map_labels = {row[0].to_int(): row[1].to_str().strip() or None for row in rows}
+        labels = gdg.map_labels
+        return {i: labels[base_index + i] for i in range(total_stages)
+                if base_index + i in labels}
 
     def get_map_names(self) -> dict[int, str | None] | None:
         gdg = core.core_data.get_game_data_getter(self.save_file)

@@ -37,40 +37,22 @@ class Thread:
         return thread
 
 
-def thread_run_many_helper(funcs: list[Callable[..., Any]], *args: list[Any]):
-    for i in range(len(funcs)):
-        args_ = args[i]
-        funcs[i](*args_)
-    return
-
-
 def thread_run_many(
     funcs: list[Callable[..., Any]], args: Any = None, max_threads: int = 16
-) -> list[Thread]:
-    chunk_size = len(funcs) // max_threads
-    if chunk_size == 0:
-        chunk_size = 1
-    callable_chunks: list[list[Callable[..., Any]]] = []
-    args_chunks: list[list[Any]] = []
-    for i in range(0, len(funcs), chunk_size):
-        callable_chunks.append(funcs[i : i + chunk_size])
-        args_chunks.append(args[i : i + chunk_size])
+) -> list[Any]:
+    from concurrent.futures import ThreadPoolExecutor
 
-    threads: list[Thread] = []
-    for i in range(len(callable_chunks)):
-        args_ = args_chunks[i]
-        if args is None:
-            args_ = []
-
-        threads.append(
-            Thread.run(
-                "run_many_helper",
-                thread_run_many_helper,
-                (callable_chunks[i], *args_),
-            )
-        )
-
-    for thread in threads:
-        thread.join()
-
-    return threads
+    if not funcs:
+        return []
+    if args is None:
+        args = [()] * len(funcs)
+    if len(args) != len(funcs):
+        raise ValueError("Each task needs an argument list")
+    with ThreadPoolExecutor(max_workers=max_threads) as pool:
+        work = [pool.submit(fn, *params) for fn, params in zip(funcs, args)]
+        try:
+            return [job.result() for job in work]
+        except BaseException:
+            for job in work:
+                job.cancel()
+            raise

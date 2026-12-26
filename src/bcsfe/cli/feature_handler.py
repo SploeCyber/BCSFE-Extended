@@ -1,4 +1,6 @@
 from __future__ import annotations
+from pathlib import Path
+from bcsfe.core.io.history import History, atomic_write
 from typing import Any, Callable
 from bcsfe import core
 from bcsfe.cli import dialog_creator, color, edits, save_management, main
@@ -7,6 +9,7 @@ from bcsfe.cli import dialog_creator, color, edits, save_management, main
 class FeatureHandler:
     def __init__(self, save_file: core.SaveFile):
         self.save_file = save_file
+        self.history: History
 
     def select_game_data_version(self):
         versions = core.GameDataGetter.possible_versions(self.save_file.cc)
@@ -50,6 +53,9 @@ class FeatureHandler:
 
         features: dict[str, Any] = {
             "save_management": {
+                "undo_edit": self.undo,
+                "redo_edit": self.redo,
+                "save_diff": self.show_diff,
                 "save_save": save_management.SaveManagement.save_save,
                 "save_upload": save_management.SaveManagement.save_upload,
                 "save_save_file": save_management.SaveManagement.save_save_dialog,
@@ -159,6 +165,7 @@ class FeatureHandler:
             "editor": {
                 "config": core.core_data.config.edit_config,
                 "update_external": core.update_external_content,
+                "clean_game_cache": self.cleanup,
                 "manage_game_data": core.manage_game_data,
                 "game_data_version": self.select_game_data_version,
             },
@@ -268,12 +275,36 @@ class FeatureHandler:
 
         return selected_features
 
+    def cleanup(self, save: core.SaveFile):
+        from bcsfe.cli.storage import cleanup
+        cleanup(save)
+
+    def undo(self, save: core.SaveFile):
+        self.move_history(save, False)
+
+    def redo(self, save: core.SaveFile):
+        self.move_history(save, True)
+
+    def move_history(self, save: core.SaveFile, redo: bool):
+        if self.history.move(save, redo):
+            core.core_data.clear_game_cache()
+            color.color_print_key("redo_done" if redo else "undo_done")
+        else:
+            color.color_print_key("history_empty")
+
+    def show_diff(self, save: core.SaveFile):
+        lines = self.history.changes(save)
+        color.color_print_key("save_diff_count", count=len(lines))
+        for line in lines:
+            print("  " + line)
+
     def select_features_run(self):
         features_dict = self.get_features()
         features: list[list[str]] = [[k] for k in features_dict.keys()]
-        self.save_file.to_file_thread(self.save_file.get_temp_path())
-        edits.clear_tutorial.clear_tutorial(self.save_file, False)
-        self.save_file.show_ban_message = False
+        self.do_save_actions()
+        path = Path(self.save_file.get_temp_path().path)
+        self.history = History(self.save_file, path)
+        core.core_data.clear_game_cache(self.save_file)
 
         while True:
             features = self.select_features(features, [])
@@ -296,19 +327,25 @@ class FeatureHandler:
             if not feature:
                 continue
 
-            feature = self.get_feature(feature)
-
-            if isinstance(feature, Callable):
-                self.do_save_actions()
-
-                feature(self.save_file)
-
-                self.save_file.to_file_thread(self.save_file.get_temp_path())
-
-                features_dict = self.get_features()
-                features = [[k] for k in features_dict.keys()]
-
-                core.core_data.game_data_getter = None  # reset game data getter so that if an old version is removed, it will download the new version
+            action = feature[-1]
+            handler = self.get_feature(feature)
+            if isinstance(handler, Callable):
+                if action in {"max_all", "clear_all_stages"}:
+                    from uuid import uuid4
+                    backup = Path(self.save_file.get_saves_path().path) / "before-bulk" / uuid4().hex
+                    atomic_write(backup, self.history.current)
+                    color.color_print_key("bulk_backup", path=backup)
+                handler(self.save_file)
+                if action in {"load_save", "convert_region", "convert_version", "save_upload",
+                              "upload_items", "unban_account", "inquiry_code", "password_refresh_token"}:
+                    self.history = History(self.save_file, path)
+                    core.core_data.clear_game_cache(self.save_file)
+                elif action not in {"undo_edit", "redo_edit", "save_diff"}:
+                    self.history.record(self.save_file)
+                if action in {"config", "game_data_version", "manage_game_data",
+                              "update_external", "clean_game_cache"}:
+                    core.core_data.clear_game_cache(self.save_file)
+                features = [[k] for k in self.get_features()]
 
     def do_save_actions(self):
         if core.core_data.config.get_bool(core.ConfigKey.CLEAR_TUTORIAL_ON_LOAD):

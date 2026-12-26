@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-__version__ = "3.7.3"
+__version__ = "3.8.0"
 
 __app_name__ = "bcsfe"
 
@@ -14,10 +14,12 @@ from bcsfe import core, cli
 __all__ = ["core", "cli"]
 
 
-def copy_to_data_dir(base_path: "Traversable", path: "Traversable"):
+def copy_to_data_dir(base_path: "Traversable", path: "Traversable", root: core.Path | None = None):
+    if root is None:
+        root = core.Path.get_data_folder()
     if path.is_dir():
         for item in path.iterdir():
-            copy_to_data_dir(base_path, item)
+            copy_to_data_dir(base_path, item, root)
     else:
         to_add = str(path)
         base_s = str(base_path)
@@ -26,7 +28,7 @@ def copy_to_data_dir(base_path: "Traversable", path: "Traversable"):
         if to_add.startswith("/") or to_add.startswith("\\"):
             to_add = to_add[1:]
 
-        new_path = core.Path.get_data_folder().add(to_add)
+        new_path = root.add(to_add)
         data = path.read_bytes()
 
         new_path.parent().generate_dirs()

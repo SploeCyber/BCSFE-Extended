@@ -12,7 +12,7 @@ from bcsfe.cli import (
     save_management,
     dialog_creator,
 )
-from bcsfe import core, __app_name__
+from bcsfe import core, __app_name__, __version__
 import json
 
 
@@ -25,17 +25,18 @@ class Main:
         self.save_path = None
         self.fh = None
 
-    def wipe_temp_save(self):
-        """Wipe the temp save."""
-        core.SaveFile.get_temp_path().remove()
-
     def main(self, input_path: str | None = None):
-        """Main function for the CLI."""
-        self.wipe_temp_save()
-        core.GameDataGetter.delete_old_versions(5)
-        self.print_locale_version()
-        print()
         self.print_start_text()
+        temp = core.SaveFile.get_temp_path()
+        if temp.exists():
+            from pathlib import Path
+            from uuid import uuid4
+            recovery = Path(core.SaveFile.get_saves_path().path) / "recovery" / uuid4().hex
+            recovery.parent.mkdir(exist_ok=True)
+            Path(temp.path).rename(recovery)
+            color.color_print_key("recovery_location", path=recovery)
+            if input_path is None and dialog_creator.yes_no_key("recover_previous"):
+                self.load_save_options(str(recovery))
         while not self.exit:
             stop = self.load_save_options(input_path)
             if stop:
@@ -86,35 +87,13 @@ class Main:
             color.color_print_key("no_update_required", app_name=__app_name__)
 
     def print_start_text(self):
-        external_theme = core.ExternalThemeManager.get_external_theme_config()
-        if external_theme is None:
-            theme_text = core.core_data.local_manager.get_key(
-                "theme_text",
-                theme_path=core.ThemeHandler.get_theme_path(
-                    core.core_data.theme_manager.theme_code
-                ),
-                theme_version=core.core_data.theme_manager.get_version(),
-                theme_author=core.core_data.theme_manager.get_author(),
-                theme_name=core.core_data.theme_manager.get_name(),
-                escape=False,
-            )
-        else:
-            theme_text = core.core_data.local_manager.get_key(
-                "theme_text",
-                theme_name=external_theme.name,
-                theme_version=external_theme.version,
-                theme_author=external_theme.author,
-                theme_path=core.ThemeHandler.get_theme_path(
-                    external_theme.get_full_name()
-                ),
-                escape=False,
-            )
-        color.color_print_key(
-            "welcome",
-            config_path=core.core_data.config.get_config_path(),
-            theme_text=theme_text,
-            escape=False,
-        )
+        config = core.core_data.config
+        version = config.get_str(core.ConfigKey.GAME_DATA_VERSION)
+        if version.lower() == "auto":
+            version = core.localize("latest_patch_mode" if config.get_bool(
+                core.ConfigKey.LATEST_GAME_DATA_PATCH) else "exact_patch_mode")
+        color.color_print_key("welcome", version=__version__, mode=version,
+                              theme=core.core_data.theme_manager.get_name())
         print()
 
     def load_save_options(self, input_path: str | None = None):
@@ -275,15 +254,22 @@ class Main:
         except core.SaveError:
             same = False
 
+        discard_temp = same
         if not same:
             color.color_print_key("changes_found")
             print()
-            save = color.color_input_key("save_before_exit") == "y"
-            if save:
+            answer = color.color_input_key("save_before_exit").strip().lower()
+            discard_temp = answer in {"n", "no"}
+            if answer in {"y", "yes"}:
                 save_management.SaveManagement.save_save(save_file)
+                discard_temp = bool(save_file.save_path and save_file.save_path.exists()
+                                    and save_file.save_path.read() == save_file.to_data())
         else:
             color.color_print_key("no_changes")
 
+        if discard_temp and check_temp and save_file is not save_file_temp:
+            from pathlib import Path
+            Path(core.SaveFile.get_temp_path().path).unlink(missing_ok=True)
         Main.leave()
 
     @staticmethod

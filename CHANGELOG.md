@@ -4,6 +4,14 @@ This changelog starts with the BCSFE-Extended fork. History for upstream release
 earlier) is kept in
 [upstream BCSFE](https://codeberg.org/fieryhenry/BCSFE-Python/src/branch/main/CHANGELOG.md).
 
+## [3.8.0] - Unreleased
+
+- Added local undo, redo, change review, crash recovery and pre-bulk backups.
+- Replaced automatic version pruning with an interactive storage cleanup menu.
+- Added indexed cat search, multiple terms, approximate matching and compact EN language packs.
+- Reduced repeated reads and parsing, bounded parallel work and deferred network imports.
+- Updated the startup screen to show the editor version, active theme and data selection mode.
+
 ## [3.7.3] - 2026-12-16
 
 ### Added

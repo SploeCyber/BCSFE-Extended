@@ -268,11 +268,8 @@ class CatEditor:
             names = cat.get_names_cls(self.save_file)
             if not names:
                 names = [str(cat.id)]
-            for name in names:
-                if usr_name.lower() in name.lower():
-                    cat_names.append(name)
-                    cat_list.append(cat)
-                    break
+            cat_names.append(" / ".join(name for name in names if name))
+            cat_list.append(cat)
         if len(cat_names) == 1:
             color.color_print(f"<@t>{cat_names[0]}</>")
         cat_option_ids = dialog_creator.multi_select_indexes_key(

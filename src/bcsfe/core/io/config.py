@@ -3,7 +3,6 @@ import enum
 from typing import Any, Optional
 from bcsfe import core
 from bcsfe.cli import color, dialog_creator
-import requests
 
 
 class ConfigKey(enum.Enum):
@@ -20,6 +19,7 @@ class ConfigKey(enum.Enum):
     GAME_DATA_REPO = "game_data_repo"
     GAME_DATA_VERSION = "game_data_version"
     LATEST_GAME_DATA_PATCH = "latest_game_data_patch"
+    COMPACT_GAME_DATA = "compact_game_data"
     FORCE_LANG_GAME_DATA = "force_lang_game_data"
     CLEAR_TUTORIAL_ON_LOAD = "clear_tutorial_on_load"
     REMOVE_BAN_MESSAGE_ON_LOAD = "remove_ban_message_on_load"
@@ -73,6 +73,7 @@ class Config:
             ConfigKey.GAME_DATA_REPO: "https://raw.githubusercontent.com/SploeCyber/BCData-Auto/main/metadata.json",
             ConfigKey.GAME_DATA_VERSION: "auto",
             ConfigKey.LATEST_GAME_DATA_PATCH: True,
+            ConfigKey.COMPACT_GAME_DATA: True,
             ConfigKey.FORCE_LANG_GAME_DATA: False,
             ConfigKey.CLEAR_TUTORIAL_ON_LOAD: True,
             ConfigKey.REMOVE_BAN_MESSAGE_ON_LOAD: True,
@@ -213,6 +214,7 @@ class Config:
         )
 
     def edit_game_data_repo(self):
+        import requests
         text = self.get_full_input_localized(
             ConfigKey.GAME_DATA_REPO,
             self.get_str(ConfigKey.GAME_DATA_REPO),

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-import requests
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    import requests
 
 from bcsfe import core, cli
 
@@ -82,6 +84,7 @@ class RequestHandler:
         Returns:
             requests.Response: Response from the server.
         """
+        import requests
         try:
             return requests.get(
                 self.url,
@@ -102,6 +105,7 @@ class RequestHandler:
         Returns:
             requests.Response: Response from the server.
         """
+        import requests
         try:
             return requests.post(
                 self.url,

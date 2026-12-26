@@ -79,6 +79,8 @@ class SaveFile:
         return self.localizable
 
     def load_save_file(self, other: SaveFile):
+        self.save_path = other.save_path
+        self.package_name = other.package_name
         self.data = other.data
         self.cc = other.cc
         self.game_version = other.game_version
@@ -2274,15 +2276,14 @@ class SaveFile:
             ) from e
 
     def to_file_thread(self, path: core.Path):
-        core.Thread("to_file", self.to_file, [path]).start()
+        # Compatibility for callers that previously started overlapping writes.
+        self.to_file(path)
 
     def to_file(self, path: core.Path) -> None:
-        path.parent().generate_dirs()
-        dt = self.to_data()
-        try:
-            dt.to_file(path)
-        except Exception as e:
-            print(e)
+        from pathlib import Path
+        from .history import atomic_write, snapshot
+
+        atomic_write(Path(path.path), snapshot(self))
 
     @staticmethod
     def get_temp_path() -> core.Path:

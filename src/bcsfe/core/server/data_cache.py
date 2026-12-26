@@ -10,16 +10,18 @@ import shutil
 import tarfile
 import tempfile
 import time
+import zipfile
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Callable
 
-import requests
 
 DEFAULT_INDEX = "https://raw.githubusercontent.com/SploeCyber/BCData-Auto/main/metadata.json"
 
 
 def index(url: str, cache: Path, valid: Callable[[Any], bool], ttl: int = 900,
           timeout: int = 5) -> dict[str, Any] | None:
+    import requests
     path = cache / (hashlib.sha256(url.encode()).hexdigest() + ".json")
     headers = {}
     old = None
@@ -77,9 +79,19 @@ def checksum(url: str, cache: Path, region: str, version: str) -> dict[str, Any]
     return data[region][version] if data else None
 
 
-def unpack(source: Path, dest: Path) -> int:
+def read_language(dest: Path, pack: str, filename: str) -> bytes | None:
+    try:
+        with zipfile.ZipFile(dest / "languages.zip") as bundle:
+            return bundle.read(f"{pack}/{filename}")
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return None
+
+
+def unpack(source: Path, dest: Path, compact: bool = False) -> int:
     count = 0
-    with tarfile.open(source, mode="r|xz") as archive:
+    folders = set()
+    bundle = None
+    with ExitStack() as stack, tarfile.open(source, mode="r|xz") as archive:
         for member in archive:
             name = member.name
             if (name.startswith("/") or "\\" in name or ":" in name or ".." in name.split("/")
@@ -88,13 +100,27 @@ def unpack(source: Path, dest: Path) -> int:
             if member.isdir():
                 continue
             target = dest / name
-            if target.name == "downloaded" or not target.resolve().is_relative_to(dest.resolve()):
+            if target.name in {"downloaded", "languages.zip"}:
                 raise ValueError("Invalid archive path")
-            target.parent.mkdir(parents=True, exist_ok=True)
+            if target.parent not in folders:
+                if not target.parent.resolve().is_relative_to(dest.resolve()):
+                    raise ValueError("Invalid archive path")
+                folders.add(target.parent)
+                target.parent.mkdir(parents=True, exist_ok=True)
             stream = archive.extractfile(member)
             if stream is None:
                 raise ValueError("Missing archive data")
-            with stream, target.open("xb") as f:
+            key = target.relative_to(dest).as_posix()
+            if compact and key.startswith("resLocal_"):
+                if bundle is None:
+                    bundle = stack.enter_context(zipfile.ZipFile(
+                        dest / "languages.zip", "x", zipfile.ZIP_DEFLATED, compresslevel=1))
+                if key in bundle.NameToInfo:
+                    raise ValueError("Duplicate language file")
+                output = bundle.open(key, "w")
+            else:
+                output = target.open("xb")
+            with stream, output as f:
                 shutil.copyfileobj(stream, f)
             count += 1
     if not count:
@@ -102,7 +128,9 @@ def unpack(source: Path, dest: Path) -> int:
     return count
 
 
-def install(url: str, dest: Path, expected: dict[str, Any] | None, timeout: int) -> None:
+def install(url: str, dest: Path, expected: dict[str, Any] | None, timeout: int,
+            compact: bool = False) -> None:
+    import requests
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as folder:
         temp = Path(folder)
@@ -127,7 +155,7 @@ def install(url: str, dest: Path, expected: dict[str, Any] | None, timeout: int)
         staged = temp / "data"
         staged.mkdir()
         try:
-            count = unpack(archive, staged)
+            count = unpack(archive, staged, compact)
         except (tarfile.TarError, lzma.LZMAError, EOFError) as exc:
             raise ValueError("Invalid game data archive") from exc
         if expected and count != expected["files"]:
