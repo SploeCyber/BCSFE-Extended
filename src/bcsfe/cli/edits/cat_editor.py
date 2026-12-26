@@ -242,6 +242,9 @@ class CatEditor:
         return cats
 
     def select_collab(self) -> list[core.Cat] | None:
+        from bcsfe.core.game.catbase.collab import refresh_collabs
+
+        refresh_collabs()
         collab_names = list(core.COLLAB_CATS.keys())
         collab_ids = dialog_creator.multi_select_indexes_key(
             collab_names, "select_collab"

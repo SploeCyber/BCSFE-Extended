@@ -1,14 +1,14 @@
 from __future__ import annotations
-from io import BytesIO
+import re
+from pathlib import Path
+from threading import Lock
 from typing import Any, Callable
 
-from bcsfe.cli import color, dialog_creator
-
-import tarfile
-import json
-
 from bcsfe import core
+from bcsfe.cli import color, dialog_creator
+from . import data_cache
 
+_download_lock = Lock()
 
 class GameDataGetter:
     @staticmethod
@@ -16,7 +16,8 @@ class GameDataGetter:
         return core.core_data.config.get_game_data_repo()
 
     def __init__(
-        self, cc: core.CountryCode, gv: core.GameVersion, do_print: bool = True
+        self, cc: core.CountryCode, gv: core.GameVersion, do_print: bool = True,
+        *, exact: bool = False,
     ):
         self.print = do_print
         self.lang = "en"
@@ -29,81 +30,59 @@ class GameDataGetter:
         self.url = None
         self.filepath = None
         self.metadata = None
+        self.version: str | None = None
 
-        forced_version = core.core_data.config.get_str(
-            core.ConfigKey.GAME_DATA_VERSION
-        ).strip()
-        if forced_version and forced_version.lower() != "auto":
-            self.metadata = GameDataGetter.get_metadata()
-            if self.metadata is None:
-                return
-            self.all_versions = GameDataGetter.get_versions(self.metadata)
-            self.url = self.metadata.get("base_url")
-            cc_versions = self.all_versions.get(self.cc.get_code(), {})
-            if forced_version in cc_versions:
-                self.version = forced_version
-                self.filepath = cc_versions[forced_version]
-                return
-            if self.print:
-                color.color_print_key(
-                    "game_data_version_not_available",
-                    version=forced_version,
-                    cc=self.cc.get_code(),
-                )
-
-        self.version, exact_match = self.find_gv(self.cc, gv)
-
-        if exact_match:
+        self._local_fallback: str | None = None
+        config = core.core_data.config
+        requested = gv.to_string()
+        pinned = config.get_str(core.ConfigKey.GAME_DATA_VERSION).strip()
+        if exact or pinned.lower() == "auto":
+            pinned = ""
+        latest = not exact and config.get_bool(core.ConfigKey.LATEST_GAME_DATA_PATCH)
+        local = {v.to_string() for v in self.get_downloaded_versions_region(self.cc)}
+        if pinned in local:
+            self.version = pinned
+            return
+        if not pinned and not latest and requested in local:
+            self.version = requested
             return
 
+        cached = self.choose_version(requested, local, latest)
+        self.metadata = self.get_metadata(show_alt=cached is None and self.print)
         if self.metadata is None:
-            self.metadata = GameDataGetter.get_metadata()
-        if self.metadata is None:
+            self.version = cached
             return
-        self.all_versions = GameDataGetter.get_versions(self.metadata)
+        self.all_versions = self.get_versions(self.metadata)
         self.url = self.metadata.get("base_url")
-        self.version, self.filepath = self.get_version(self.all_versions, self.cc)
+        region = self.cc.get_code()
+        available = self.all_versions.get(region, {})
+        if pinned and pinned in available:
+            self.version = pinned
+        else:
+            if pinned and self.print:
+                color.color_print_key(
+                    "game_data_version_not_available", version=pinned, cc=region
+                )
+            self.version = self.choose_version(requested, local.union(available), latest)
+            if self.version not in local:
+                self._local_fallback = cached
+        if self.version is not None:
+            self.filepath = available.get(self.version)
 
-    def find_gv(
-        self, cc: core.CountryCode, gv: core.GameVersion
-    ) -> tuple[str | None, bool]:
-        versions = GameDataGetter.get_all_downloaded_versions().get(cc)
-        if versions is None:
-            return None, False
-
-        versions.sort()
-
-        for version in versions:
-            if version >= gv:
-                return version.to_string(), version == gv
-        return None, False
+    @staticmethod
+    def choose_version(requested: str, versions: set[str], latest: bool) -> str | None:
+        if not latest:
+            return requested if requested in versions else None
+        prefix = requested.rsplit(".", 1)[0] + "."
+        patches = (v for v in versions if v.startswith(prefix)
+                   and re.fullmatch(r"[0-9]+", v[len(prefix):]))
+        return max(patches, key=lambda v: int(v[len(prefix):]), default=None)
 
     def does_save_version_match(self, save_file: core.SaveFile) -> bool:
         if self.version is None:
             return False
 
         return save_file.game_version == self.version
-
-    def get_version(
-        self, versions: dict[str, dict[str, str]], cc: core.CountryCode
-    ) -> tuple[str | None, str | None]:
-        cc_versions = versions.get(cc.get_code())
-        if cc_versions is None:
-            return None, None
-        if not cc_versions:
-            return None, None
-        gv_string = self.gv.to_string()
-        if gv_string not in cc_versions:
-            cc_version_keys = list(cc_versions.keys())
-            cc_version_keys.sort()
-            for version in cc_version_keys:
-                if (
-                    core.GameVersion.from_string(version).game_version
-                    >= self.gv.game_version
-                ):
-                    return version, cc_versions[version]
-            return cc_version_keys[-1], cc_versions[cc_version_keys[-1]]
-        return gv_string, cc_versions[gv_string]
 
     @staticmethod
     def possible_versions(cc: core.CountryCode) -> list[str] | None:
@@ -126,11 +105,15 @@ class GameDataGetter:
         versions: set[str] = set()
         for cc_versions in GameDataGetter.get_versions(metadata).values():
             versions.update(cc_versions.keys())
-        return sorted(versions, reverse=True)
+        return sorted(versions, key=lambda v: core.GameVersion.from_string(v).game_version, reverse=True)
 
     @staticmethod
     def get_metadata(show_alt: bool = True) -> dict[str, Any] | None:
-        response = core.RequestHandler(GameDataGetter.repo_url()).get()
+        response = data_cache.index(
+            GameDataGetter.repo_url(),
+            Path(core.Path.get_data_folder().path) / "indexes",
+            data_cache.valid_metadata,
+        )
         if response is None:
             if (
                 GameDataGetter.repo_url()
@@ -144,12 +127,7 @@ class GameDataGetter:
                     return GameDataGetter.get_metadata(show_alt=False)
 
             return None
-        try:
-            data = response.json()
-        except json.JSONDecodeError as e:
-            print(e, f"Data:\n{response.text}")
-            return None
-        return data
+        return response
 
     @staticmethod
     def get_versions(metdata: dict[str, Any]) -> dict[str, dict[str, str]]:
@@ -177,42 +155,44 @@ class GameDataGetter:
         path = self.get_version_path()
         if path is None:
             return None
-        return path.add(pack_name).generate_dirs().add(file_name)
+        return path.add(pack_name).add(file_name)
 
     def download_version_data(self):
         if self.url is None or self.filepath is None or self.version is None:
             return None
-        url = self.url + self.filepath
-
-        if self.print:
-            color.color_print_key("downloading_compressed_data", url=url)
-
-        downloaded_data = core.RequestHandler(url).get()
-        if downloaded_data is None:
-            if self.print:
-                color.color_print_key("no_internet")
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", self.version):
             return None
-
-        archive = tarfile.open(
-            name=None, mode="r:xz", fileobj=BytesIO(downloaded_data.content)
-        )
-
-        outdir = (
-            GameDataGetter.get_game_data_dir().add(self.cc.get_code()).add(self.version)
-        ).generate_dirs()
-
-        archive.extractall(outdir.path)
-
-        outdir.add("downloaded").write(core.Data())
-
-        return True
+        url = self.url + self.filepath
+        region = self.cc.get_code()
+        dest = Path(self.get_game_data_dir().path) / region / self.version
+        with _download_lock:
+            if (dest / "downloaded").exists():
+                return True
+            if self.print:
+                color.color_print_key("downloading_compressed_data", url=url)
+            expected = None
+            if self.repo_url() == data_cache.DEFAULT_INDEX:
+                expected = data_cache.checksum(
+                    self.repo_url().rsplit("/", 1)[0] + "/checksums.json",
+                    Path(core.Path.get_data_folder().path) / "indexes", region, self.version)
+                if expected is None:
+                    if self.print:
+                        print("Cannot verify game data. Missing checksum for", region, self.version)
+                    return None
+            try:
+                data_cache.install(url, dest, expected, core.RequestHandler.timeout())
+            except (OSError, ValueError) as exc:
+                if self.print:
+                    print("Game data download failed:", exc)
+                return None
+            return True
 
     def get_version_path(self) -> core.Path | None:
         if self.version is None:
             return None
         return (
             GameDataGetter.get_game_data_dir().add(self.cc.get_code()).add(self.version)
-        ).generate_dirs()
+        )
 
     def has_downloaded(self) -> bool:
         path = self.get_version_path()
@@ -243,7 +223,11 @@ class GameDataGetter:
         if self.has_downloaded():
             return True
         if self.download_version_data() is None:
-            return False
+            if self._local_fallback is None:
+                return False
+            self.version = self._local_fallback
+            self.filepath = None
+            self._local_fallback = None
 
     def save_file(self, pack_name: str, file_name: str) -> core.Data | bool:
         pack_name = self.get_packname(pack_name)
@@ -254,6 +238,7 @@ class GameDataGetter:
         path = self.get_file_path(pack_name, file_name)
         if path is None:
             return False
+        path.parent().generate_dirs()
         data.to_file(path)
         return data
 
@@ -265,6 +250,7 @@ class GameDataGetter:
         path = self.get_file_path(pack_name, file_name)
         if path is None:
             return None
+        path.parent().generate_dirs()
         data.to_file(path)
         return data
 
@@ -396,7 +382,6 @@ class GameDataGetter:
         versions = GameDataGetter.get_all_downloaded_versions()
         for cc, cc_versions in versions.items():
             cc_versions.sort(reverse=True)
-            to_keep = min(to_keep, len(cc_versions))
             for version in cc_versions[to_keep:]:
                 GameDataGetter.delete(cc, version)
 

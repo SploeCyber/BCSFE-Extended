@@ -13,7 +13,7 @@ class FeatureHandler:
         if not versions:
             color.color_print_key("failed_to_get_game_versions")
             return
-        versions.sort(reverse=True)
+        versions.sort(key=lambda v: core.GameVersion.from_string(v).game_version, reverse=True)
         options = [core.localize("game_data_version_auto")] + versions
         index = dialog_creator.basic_pick_key_index(
             options, "select_game_data_version"

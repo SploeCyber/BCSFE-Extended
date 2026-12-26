@@ -19,6 +19,7 @@ class ConfigKey(enum.Enum):
     MAX_REQUEST_TIMEOUT = "max_request_timeout"
     GAME_DATA_REPO = "game_data_repo"
     GAME_DATA_VERSION = "game_data_version"
+    LATEST_GAME_DATA_PATCH = "latest_game_data_patch"
     FORCE_LANG_GAME_DATA = "force_lang_game_data"
     CLEAR_TUTORIAL_ON_LOAD = "clear_tutorial_on_load"
     REMOVE_BAN_MESSAGE_ON_LOAD = "remove_ban_message_on_load"
@@ -71,6 +72,7 @@ class Config:
             ConfigKey.MAX_REQUEST_TIMEOUT: 30,
             ConfigKey.GAME_DATA_REPO: "https://raw.githubusercontent.com/SploeCyber/BCData-Auto/main/metadata.json",
             ConfigKey.GAME_DATA_VERSION: "auto",
+            ConfigKey.LATEST_GAME_DATA_PATCH: True,
             ConfigKey.FORCE_LANG_GAME_DATA: False,
             ConfigKey.CLEAR_TUTORIAL_ON_LOAD: True,
             ConfigKey.REMOVE_BAN_MESSAGE_ON_LOAD: True,

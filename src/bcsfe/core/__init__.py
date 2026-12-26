@@ -453,7 +453,7 @@ def add_version(cc: CountryCode) -> GameVersion | None:
     if version is None:
         return None
     version = GameVersion.from_string(version)
-    res = GameDataGetter(cc, version).try_download()
+    res = GameDataGetter(cc, version, exact=True).try_download()
     if res is False:
         return None
 
