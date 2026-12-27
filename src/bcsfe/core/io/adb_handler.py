@@ -77,6 +77,8 @@ class AdbHandler(io.root_handler.RootHandler):
         return self.adb_path.run(f'-s {self.get_device()} shell "{command}"')
 
     def run_root_shell(self, command: str) -> core.CommandResult:
+        if self.adb_root_success():
+            return self.run_shell(command)
         return self.run_shell(f"su -c '{command}'")
 
     def adb_pull_file(
